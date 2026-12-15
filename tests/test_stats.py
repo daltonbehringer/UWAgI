@@ -73,3 +73,21 @@ class StatisticsTests(OfflineTestCase):
             '--corrections',str(corr),'--output',str(self.tmp/'cli.json')], capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr)
         self.assertTrue((self.tmp/'cli.json').is_file())
+
+    def test_missing_and_low_concentrations_are_excluded(self):
+        from netCDF4 import Dataset
+        from plume_stats_scripts.get_plume_stats import run
+        ka,sd,corr,times,st=self.fixture()
+        with Dataset(sd,'a') as nc:
+            # First matched row has missing 2D-S despite valid 2D-P.
+            for name in ('size_dist_2DS_H','size_dist_2DS_V'):
+                nc[name][0,:]=np.nan
+                nc[name][1,:]=0.
+            # Second has valid measured zero ice in both probes (below threshold).
+            nc['total_conc_2DP'][1]=0.
+        with Dataset(ka,'a') as nc: nc['cdpconc_NRB'][1]=4.9
+        r=run(iop=5,leg=5,mode='whole',aircraft_path=ka,spectra_path=sd,
+              correction_csv=corr,output=self.tmp/'thresholds.json')
+        self.assertEqual(r['statistics']['iwc']['used_times_utc'],[str(times[i])+'Z' for i in [3,5]])
+        self.assertEqual(r['statistics']['lwc']['used_times_utc'],[str(times[i])+'Z' for i in [2,3,5]])
+        self.assertEqual(r['threshold_excluded'],{'liquid':2,'ice':3})

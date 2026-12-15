@@ -144,3 +144,6 @@ class AlignmentTests(OfflineTestCase):
         left, right, info = utc.align_seconds(times, times[1:], np.ones(3, dtype=bool))
         np.testing.assert_array_equal(left, [1, 2]); np.testing.assert_array_equal(right, [0, 1])
         self.assertEqual(info["common_seconds"], 2)
+        missing_zero = times[[0, 2]]
+        start, end = utc.request_bounds(8, start=0, end=2, times=missing_zero)
+        np.testing.assert_array_equal(utc.interval_mask(missing_zero, start, end), [False, True])

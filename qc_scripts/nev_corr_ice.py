@@ -31,35 +31,25 @@ sd = uwagi.read_sd(indir + filename_sd)
 
 start, end = uwagi.get_times(iop, leg=leg)[0], uwagi.get_times(iop, leg=leg)[1]
 
-p_start = np.where(np.array(ka.fields['HHMMSS']) == start)[0][0]
-p_end = np.where(np.array(ka.fields['HHMMSS']) == end)[0][0]
-
-nev = ka.fields['nev_lwc'][p_start:p_end]
-nev_tot = ka.fields['nev_twc'][p_start:p_end]
+# Join on each file's own UTC timestamps before applying any selection.
+from uwagi.utility.utc import object_times, leg_bounds, interval_mask, align_seconds
+from uwagi.utility.spectra import threshold_concentration
+at, st = object_times(ka), object_times(sd)
+ai, si, alignment = align_seconds(at, st, interval_mask(at, *leg_bounds(iop, leg)))
+if not len(ai):
+    raise ValueError('Requested leg has no common aircraft/spectra observations')
+time = at[ai]
+t = np.array(ka.fields['HHMMSS'])[ai]
+cdp = ka.fields['cdp_lwc'][ai]
+nev = ka.fields['nev_lwc'][ai]
+nev_tot = ka.fields['nev_twc'][ai]
 nev_ice = nev_tot - nev
-cdp = ka.fields['cdp_lwc'][p_start:p_end]
-
-time = ka.fields['time'][p_start:p_end]
-t = sd.time[p_start:p_end]
-sd_2ds = np.zeros((30,p_end-p_start))
-
-for i in range(p_end-p_start):
-	sd_2ds[:,i], sd_bins = data_corr.sd_corr(sd, t[i], t[i], 1)[1], data_corr.sd_corr(sd, t[i], t[i], 1)[4]
-
-part_ind = np.where(sd_bins[0] > min_part_size)
-bin_dD_2ds = (sd_bins[2] - sd_bins[0])[part_ind]
-sd_2ds_thres = np.squeeze(sd_2ds[part_ind,:])
-conc_2ds = np.zeros((p_end-p_start))
-
-for i in range(p_end-p_start):
-	conc_2ds[i] = np.nansum(sd_2ds_thres[:,i] * bin_dD_2ds)
-
-conc_2dp = sd.fields['conc_2DP'][p_start:p_end]
-
-conc_2ds[np.isnan(conc_2ds)] = 0
-conc_2dp[np.isnan(conc_2dp)] = 0
-ind = np.where(np.logical_or(conc_2ds > 0.001, conc_2dp > 0.001))[0]
-ice = np.zeros_like(nev)
+conc_2ds = threshold_concentration(sd, min_part_size)[si]
+conc_2dp = sd.fields['conc_2DP'][si]
+known = np.isfinite(conc_2ds) & np.isfinite(conc_2dp)
+ind = np.flatnonzero(known & ((conc_2ds > 0.001) | (conc_2dp > 0.001)))
+ice = np.full(len(ai), np.nan)
+ice[known] = 0
 ice[ind] = 1
 
 '''
@@ -71,7 +61,7 @@ print('DIFF: ' + str(mean_diff))
 print('START_CORR: ' + str(t[ind0[0]]))
 print('END_CORR: ' + str(t[ind0[-1]]))
 
-nev_ice_new = data_corr.nev_corr(ka, iop, var='iwc')[p_start:p_end]
+nev_ice_new = data_corr.nev_corr(ka, iop, var='iwc')[ai]
 
 fig = plt.figure(figsize=(10,4))
 ax1 = plt.gca()

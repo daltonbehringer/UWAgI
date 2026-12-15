@@ -133,6 +133,17 @@ def hhmmss(times):
                      for t in np.asarray(times, dtype="datetime64[s]")])
 
 
+def format_axis(ax, start, end, clock_format="%H:%M:%S"):
+    """UTC tick labels without repeated subsecond ticks on second-rate data."""
+    from datetime import timezone
+    from matplotlib.dates import DateFormatter, SecondLocator, AutoDateLocator
+    span = float((end - start) / np.timedelta64(1, "s"))
+    locator = (SecondLocator(interval=max(1, int(np.ceil(span / 6))), tz=timezone.utc)
+               if span <= 60 else AutoDateLocator(minticks=3, maxticks=8, tz=timezone.utc))
+    ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(DateFormatter(clock_format, tz=timezone.utc))
+
+
 def object_times(obj):
     """Use a reader's own decoded metadata, never another instrument's axis."""
     if hasattr(obj, "utc_time"):
@@ -171,7 +182,7 @@ def leg_bounds(iop, leg):
         previous = first
 
 
-def request_bounds(iop=None, leg=None, start=None, end=None, *, times=None):
+def request_bounds(iop=None, leg=None, start=None, end=None, *, times=None, allow_equal=False):
     """A leg OR complete explicit interval; never default to the file extent.
 
     Explicit ISO dates remove clock-date ambiguity. Clock-only midnight requests
@@ -194,6 +205,20 @@ def request_bounds(iop=None, leg=None, start=None, end=None, *, times=None):
         valid = valid[~np.isnat(valid)]
         if len(valid):
             day = valid[0].astype("datetime64[D]").astype("datetime64[s]")
+            # Resolve an absent boundary by interval overlap with the observed
+            # date span, including a clock just after a verified rollover.
+            candidates = []
+            for candidate in np.unique(valid.astype("datetime64[D]")):
+                left = candidate.astype("datetime64[s]") + np.timedelta64(first, "s")
+                right = candidate.astype("datetime64[s]") + np.timedelta64(last, "s")
+                if last < first:
+                    right += np.timedelta64(1, "D")
+                if right >= valid[0] and left <= valid[-1]:
+                    candidates.append(candidate)
+            if len(candidates) > 1:
+                raise ValueError("Ambiguous repeated clock date; supply ISO UTC bounds")
+            if candidates:
+                day = candidates[0].astype("datetime64[s]")
             # A clock that occurs after an observed rollover belongs to that day.
             matches = valid[(valid - valid.astype("datetime64[D]")).astype("timedelta64[s]").astype(int) == first]
             if len(matches):
@@ -210,7 +235,7 @@ def request_bounds(iop=None, leg=None, start=None, end=None, *, times=None):
             if first < 23 * 3600 or last >= 3600 or not verified:
                 raise ValueError("Unverified reversed interval; provide dated UTC bounds")
             finish += np.timedelta64(1, "D")
-    if np.isnat(begin) or np.isnat(finish) or finish <= begin:
+    if np.isnat(begin) or np.isnat(finish) or finish < begin or (finish == begin and not allow_equal):
         raise ValueError("Empty or reversed interval")
     return begin, finish
 
@@ -235,6 +260,8 @@ def align_seconds(aircraft, spectra, selected):
     all_aircraft = aircraft[~np.isnat(aircraft)]
     info = {"aircraft": left_info, "spectra": right_info, "common_seconds": len(common),
             "aircraft_selected": int(selected.sum()),
+            "aircraft_selected_missing_timestamps": int((selected & np.isnat(aircraft)).sum()),
+            "aircraft_outside_group": int((~selected).sum()),
             "aircraft_unmatched_selected": len(left) - len(common),
             "spectra_unmatched_aircraft": int((~np.isin(spectra[right], all_aircraft)).sum()),
             "aircraft_excluded": len(aircraft) - len(common),

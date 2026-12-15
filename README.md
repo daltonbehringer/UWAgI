@@ -39,6 +39,27 @@ Only paired, finite observations with `lwcflag == 1` are plotted; excluded or ab
 
 Run the offline regression suite with `python -B -m unittest discover -s tests -v`. Synthetic fixtures test software behavior and are never substituted into the published example.
 
+## Numerical QC and local exports
+
+The regression suite checks shared UTC windows, masked channels, represented bin widths, parent validity and quality flags using synthetic files. These results establish software behavior; raw research-data replay still requires the original aircraft/spectra inputs and an approved correction table.
+
+- `plot_ts` and CSV exports require a leg **or** complete explicit `[start, end)` interval. Clock strings such as `"024511"`, integer `24511`, and dated UTC timestamps are supported. Midnight clocks require verified date rollover. Missing boundaries do not require an exact sampled endpoint; empty or ambiguous requests are errors. Aircraft and spectra use their own time metadata.
+- `read_sd` retains measured zeros, uses each cell's available 2D-S channels, and records single-channel/missing-channel counts in `sd.diagnostics`. Geometry must include explicit micrometre units, increasing non-overlapping edges, valid midpoints and positive widths. Incompatible or absent geometry metadata is an error; validate it against the source before making any metadata conversion.
+- `sd_corr(sd, start, end, 0)` returns the same six-array tuple: three densities and three `[minimum, midpoint, maximum]` bin arrays. Mode `1` selects one exact second. Add `return_info=True` for `(six_arrays, diagnostics)` with observed integrals, represented widths, coverage and valid sample counts. The historical 30-bin 2D-S grouping is retained when at least 99 native bins are present; smaller geometries retain their native bins, or use explicit `target_2ds=(lower_edges, upper_edges)`. All native CDP and 2D-P bins, including the previously omitted first 2D-P bin, are retained. Callers now size arrays from the returned geometry.
+- A density is an observed-width mean. Integrate using its **represented width**, or use the reported observed integral. Multiplying a partially covered density by the full bin width would extrapolate missing observations. Interval averages pool observed sample/bin widths; coverage includes missing samples. CSVs include these diagnostics and return the written `Path` (the legacy return was `None`). Spectral time CSVs label probe identities and align aircraft coordinates by UTC. The spectral heatmap displays complete-coverage positive cells on a log scale; `second_var` overlays the named raw aircraft field without an implicit correction-table lookup.
+- `nev_corr` excludes invalid and suspect parent inputs before the 5% liquid adjustment, total ≥ liquid constraint and derived ice. Valid equal parents can still give zero ice. `qc_flag=1` returns `(values, flags)` with 0 raw, 1 evaluated, 2 suspect and NaN missing. Suspect parent values can remain numerical with flag 2, but cannot supply valid derived ice. `test_flag=1` applies manual table offsets/rejections while skipping the 5% adjustment and total constraint. Table windows include both endpoints; malformed rows identify the IOP and leg.
+
+Create a new local output file (an existing output is never overwritten):
+
+```sh
+python -m qc_scripts.nev_corr_output_netcdf --iop 5 \
+  --aircraft inputs/20170119a.c1.nc --spectra inputs/20170119a.SD.cdf \
+  --corrections inputs/approved_corrections.csv --output output/local-nevcorr.nc
+python -m qc_scripts.nev_qual_flag_test output/local-nevcorr.nc --output output/quality-flags.png
+```
+
+The writer and flag viewer perform no I/O on import. The writer preserves missing-value masks and stores CF UTC seconds. If `--spectra` is omitted, it explicitly marks the concentration fields as unavailable. Concentration exports use complete native 2D-S bins above the stated lower-edge threshold; they are not a regenerated published product. Archived observations and the dataset guide remain unchanged.
+
 ## Function index
 
 ### 1. Plotting Functions ([`uwagi.plot`](https://github.com/daltonbehringer/UWAgI/tree/master/uwagi/plot))

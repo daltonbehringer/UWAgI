@@ -29,19 +29,8 @@ def summarize(values, times):
 
 
 def ice_concentration(sd, minimum_size):
-    """Native 2D-S bins whose lower edge exceeds the historical size threshold.
-
-    Require all represented bins for a threshold decision; an incomplete sum
-    must not masquerade as a complete concentration.
-    """
-    lower, upper = numeric(sd.bin_min_2DS), numeric(sd.bin_max_2DS)
-    bins = lower > minimum_size
-    values = numeric(sd.dist_2DS)[:, bins]
-    widths = (upper-lower)[bins]
-    if not len(widths) or np.any(widths <= 0):
-        raise ValueError('No positive-width 2D-S bins above the particle-size threshold')
-    valid = np.all(np.isfinite(values), axis=1)
-    return np.where(valid, np.sum(values * widths, axis=1), np.nan)
+    from uwagi.utility.spectra import threshold_concentration
+    return threshold_concentration(sd, minimum_size)
 
 
 def run(*, iop, leg, mode, aircraft_path, spectra_path, correction_csv, output,
