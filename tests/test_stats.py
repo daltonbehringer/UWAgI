@@ -33,6 +33,7 @@ class StatisticsTests(OfflineTestCase):
     def test_import_has_no_file_or_network_io(self):
         with patch('uwagi.read_ka', side_effect=AssertionError('read on import')):
             module=importlib.import_module('plume_stats_scripts.get_plume_stats')
+            importlib.reload(module)
             self.assertTrue(callable(module.run))
 
     def test_real_entry_point_modes_and_metadata_alignment(self):

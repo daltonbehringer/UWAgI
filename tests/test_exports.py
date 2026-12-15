@@ -19,10 +19,15 @@ from uwagi.utility.validity import read_numeric
 
 class ExportTests(OfflineTestCase):
     def test_import_safe(self):
+        modules=[]
         with patch('netCDF4.Dataset',side_effect=AssertionError('I/O on import')):
             for name in ('qc_scripts.nev_qual_flag_test','qc_scripts.nev_corr_output_netcdf'):
                 module=importlib.import_module(name)
                 importlib.reload(module)
+                modules.append(module)
+        # Restore imported aliases so this test cannot poison later writer calls.
+        for module in modules:
+            importlib.reload(module)
 
     def test_flagged_writer_validity_and_plot_series(self):
         from qc_scripts.nev_corr_output_netcdf import write_corrected
