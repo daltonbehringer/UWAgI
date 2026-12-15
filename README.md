@@ -4,7 +4,7 @@
 
 **Published data:** Jeffrey R. French and Dalton Behringer (2021). [UW King Air Manually Corrected Nevzorov Liquid/Total/Ice Water Content](https://doi.org/10.26023/2QRK-XSBA-RS0P), version 1.0, NSF NCAR Earth Observing Laboratory. See the [dataset guide](corrected_nevzorov/SNOWIE_CORRECTED_NEVZOROV_README.pdf) for variables, missing values, and quality flags.
 
-**Analysis limits:** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Filename, call and indexing errors are repaired and covered by synthetic tests. The IOP 5 leg 5 signed-distance selection also matches the published corrected flight. Real raw-aircraft/spectra/correction-table replay and scientific interpretation remain unverified. For IOP 8, leg 5 (22:07:55-22:18:10 UTC), the recorded start of plume A is 23:13:18 UTC, after its end at 22:13:30 UTC. The selector explicitly rejects plume A, its complete union, and dependent outside comparisons; plume B can be selected separately. Treat that interval and comparisons that depend on it as unsupported pending review of the original annotations.
+**Analysis limits:** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Filename, call and indexing errors are repaired and covered by synthetic tests. The IOP 5 leg 5 signed-distance selection also matches the published corrected flight. Real raw-aircraft/spectra/correction-table replay and scientific interpretation remain unverified.
 
 ## Data access
 
