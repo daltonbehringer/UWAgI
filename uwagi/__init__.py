@@ -1,23 +1,35 @@
-#initialization file
-#Dalton Behringer
-#University of Wyoming, Dept. of Atmospheric Science
+"""UWAgI public API; load readers and plotting code only when requested."""
 
-from .readers.read_ka import read_ka
-from .readers.read_seeder import read_seeder
-from .readers.read_sizedist import read_sd
-from .readers.read_2DS import read_2DS
-from .readers.read_2DP import read_2DP
-from .utility.csv_out import sd_to_csv
-from .utility.csv_out import sd_time_csv
-from .utility.csv_out import ts_to_csv
-from .utility.iop import get_times
-from .utility.plume import get_plume
-from .utility.plume import get_out_plume
-from .utility.data_corr import nev_corr
-from .plot.plot import plot_sd
-from .plot.plot import plot_sd_hov
-from .plot.plot import plot_ts
+from importlib import import_module
 
-from .utility import data_corr
-from .utility import distance
-from .plot import plot
+_EXPORTS = {
+    "read_ka": (".readers.read_ka", "read_ka"),
+    "read_seeder": (".readers.read_seeder", "read_seeder"),
+    "read_sd": (".readers.read_sizedist", "read_sd"),
+    "read_2DS": (".readers.read_2DS", "read_2DS"),
+    "read_2DP": (".readers.read_2DP", "read_2DP"),
+    "sd_to_csv": (".utility.csv_out", "sd_to_csv"),
+    "sd_time_csv": (".utility.csv_out", "sd_time_csv"),
+    "ts_to_csv": (".utility.csv_out", "ts_to_csv"),
+    "get_times": (".utility.iop", "get_times"),
+    "get_plume": (".utility.plume", "get_plume"),
+    "get_out_plume": (".utility.plume", "get_out_plume"),
+    "nev_corr": (".utility.data_corr", "nev_corr"),
+    "plot_sd": (".plot.plot", "plot_sd"),
+    "plot_sd_hov": (".plot.plot", "plot_sd_hov"),
+    "plot_ts": (".plot.plot", "plot_ts"),
+    "data_corr": (".utility.data_corr", None),
+    "distance": (".utility.distance", None),
+    "plot": (".plot.plot", None),
+}
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    if name not in _EXPORTS:
+        raise AttributeError(name)
+    module_name, attribute = _EXPORTS[name]
+    module = import_module(module_name, __name__)
+    value = getattr(module, attribute) if attribute else module
+    globals()[name] = value
+    return value
