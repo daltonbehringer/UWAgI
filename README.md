@@ -13,6 +13,32 @@
    - [UW King Air Manually Corrected Nevzorov data](https://doi.org/10.26023/2QRK-XSBA-RS0P)
    - [SNOWIE '17 dataset master list](https://data.eol.ucar.edu/master_lists/generated/snowie/)
 
+## Offline example: published corrected LWC
+
+Tested with Python 3.12.14, NumPy 2.3.5, pandas 2.2.3, matplotlib 3.11.2, and netCDF4 1.7.5.1.post1. Exact dependency versions are in [requirements.txt](requirements.txt). From the repository root, set up an environment once:
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Then run this command, including on a headless machine with network access disabled:
+
+```sh
+python -m examples.corrected_lwc
+```
+
+It reads the checked-in corrected IOP 5 flight directly and writes `output/corrected_lwc/comparison.png` and `output/corrected_lwc/summary.json`. It does not run `nev_corr`, fetch working tables, or use the legacy demo's local paths. Use `--input` and `--output-dir` to specify other local locations; a missing input or required variable is an error.
+
+The reference input SHA-256 is `512067586d4db6ddf32c5152a159d26dc7a8a3dc6b39a05f0082c4b381363e45`. It has 12,125 distinct consecutive UTC seconds from 2017-01-19 15:14:58 to 18:37:02, inclusive. All 12,125 CDP values are independently valid, including 6,305 measured zeros. There are 8,251 evaluated, valid Nevzorov observations and 8,251 valid instrument pairs. LWC flags comprise 2,197 raw, 8,251 evaluated, zero suspect, and 1,677 missing values. Flag 1 means evaluated, with correction applied when needed; flag 2 may retain a numerical value but is excluded from this comparison. The JSON records counts, exclusions, timestamps and the input checksum.
+
+![Published IOP 5 CDP and evaluated Nevzorov LWC comparison](docs/images/iop5-lwc.png)
+
+Only paired, finite observations with `lwcflag == 1` are plotted; excluded or absent seconds leave gaps. Measured zeros and finite negative noise are retained. CDP informed the manual Nevzorov baseline adjustments, so this plot illustrates the published data and does not establish independent validation. The joint dataset citation and guide above apply.
+
+Run the offline regression suite with `python -B -m unittest discover -s tests -v`. Synthetic fixtures test software behavior and are never substituted into the published example.
+
 ## Function index
 
 ### 1. Plotting Functions ([`uwagi.plot`](https://github.com/daltonbehringer/UWAgI/tree/master/uwagi/plot))
