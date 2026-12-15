@@ -1,6 +1,7 @@
 import numpy as np
 from netCDF4 import Dataset
 import datetime
+from ..utility.utc import read_time, hhmmss
 
 '''
 Reads NetCDF files from the University of Wyoming King Air Optical Array Probe
@@ -26,7 +27,8 @@ class _reader(object):
 
         nc = Dataset(filename)
 
-        self.time = nc.variables['time'][:].astype(int)
+        self.utc_time = read_time(nc, filename)
+        self.time = hhmmss(self.utc_time).astype(int)
 
         # 2DS
         self.bin_min_2DS = nc.variables['bin_min_2DS'][:]
@@ -62,6 +64,7 @@ class _reader(object):
         self.dist_CDP = nc.variables['size_dist_CDP'][:]
         self.conc_CDP = nc.variables['total_conc_CDP'][:]
 
+        nc.close()
         self._prep_data()
         # self._fix_time()
 

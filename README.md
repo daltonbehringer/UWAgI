@@ -4,7 +4,7 @@
 
 **Published data.** Jeffrey R. French and Dalton Behringer (2021). [UW King Air Manually Corrected Nevzorov Liquid/Total/Ice Water Content](https://doi.org/10.26023/2QRK-XSBA-RS0P), version 1.0, NSF NCAR Earth Observing Laboratory. See the [dataset guide](corrected_nevzorov/SNOWIE_CORRECTED_NEVZOROV_README.pdf) for variables, missing values, and quality flags.
 
-**Analysis limits.** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Plume selection and the resulting statistics remain unverified. Known filename and function-call errors prevent reliable replay. For IOP 8, leg 5 (22:07:55-22:18:10 UTC), the recorded start of plume A is 23:13:18 UTC, after its end at 22:13:30 UTC. This condition, repeated in the combined selector, cannot match any plume A samples. Treat that interval and comparisons that depend on it as unsupported pending review of the original annotations.
+**Analysis limits.** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Filename, call and indexing errors are repaired and covered by synthetic tests. The IOP 5 leg 5 signed-distance selection also matches the published corrected flight. Real raw-aircraft/spectra/correction-table replay and scientific interpretation remain unverified. For IOP 8, leg 5 (22:07:55-22:18:10 UTC), the recorded start of plume A is 23:13:18 UTC, after its end at 22:13:30 UTC. The selector explicitly rejects plume A, its complete union, and dependent outside comparisons; plume B can be selected separately. Treat that interval and comparisons that depend on it as unsupported pending review of the original annotations.
 
 ## Data access
 
@@ -70,10 +70,21 @@ Run the offline regression suite with `python -B -m unittest discover -s tests -
       - `ac_dist` -> calculates and returns distance between seeder AC and UWKA
    - [`iop.py`](https://github.com/daltonbehringer/UWAgI/blob/master/uwagi/utility/iop.py)
       - `get_times` -> returns file names and IOP/leg dates and times for functions that plot or gather data based on IOP and leg number
-   - [`plume.py`](https://github.com/daltonbehringer/UWAgI/blob/master/uwagi/utility/plume.py) **(Legacy, unverified; manual windows for IOPs 5 and 8)**
-      - `get_plume` **(legacy, unverified)** -> intended to select sample indices within manually identified plume time windows
-      - `get_out_plume` **(legacy, unverified)** -> intended to select sample indices within a user-defined distance downwind of the downwind-most manually identified plume
-   - [`plume_stats_scripts/get_plume_stats.py`](plume_stats_scripts/get_plume_stats.py) **(legacy, unverified)** -> dependent statistics workflow; its calls do not match the plume function signatures. These routines use manual annotations, not automated radar analysis, and are subject to the analysis limits above.
+   - [`plume.py`](uwagi/utility/plume.py) -> historical manual windows for IOPs 5 and 8; real-data replay remains unverified.
+      - `get_plume(5, 5)` -> a 1-D Boolean mask on the **full aircraft time axis**, including both annotated plume seconds, confined to the half-open leg `[start, end)`.
+      - `get_out_plume(5, 5, 4.5)` -> the same mask shape and dtype, for non-plume samples with `0 < signed distance − historical reference ≤ 4.5 km`. This does not establish a downwind or uncontaminated control.
+      - Apply either mask exactly once: `ka.fields["time"][mask]`. Optional `aircraft=ka` avoids loading; `indir=` accepts either directory spelling; `return_info=True` returns `(mask, status_and_reason)`. These masks replace the inconsistent legacy tuple/integer indices. Named intervals and unions share one annotation source. A documented no-plume leg returns an empty mask and reason; unsupported annotations raise an error.
+   - [`plume_stats_scripts/get_plume_stats.py`](plume_stats_scripts/get_plume_stats.py) -> import-safe whole-leg, inside or outside statistics with exact UTC-second aircraft/spectra alignment, explicit local corrections, and JSON counts, exclusions and selected times. Synthetic file tests cover all three modes, missing concentrations and an empty group; they do not establish scientific validity.
+
+For an actual analysis, supply the appropriate local raw inputs explicitly (none are downloaded or replaced with synthetic data):
+
+```sh
+python -m plume_stats_scripts.get_plume_stats --iop 5 --leg 5 --mode inside \
+  --aircraft inputs/20170119a.c1.nc --spectra inputs/20170119a.SD.cdf \
+  --corrections inputs/approved_corrections.csv --output output/inside.json
+```
+
+Use `--mode whole` or `--mode outside --distance-km 4.5` for the other groups. Liquid requires finite CDP concentration ≥5 cm⁻³. Ice requires finite concentrations from both ice probes and at least one ≥0.001 cm⁻³; incomplete 2D-S bin coverage cannot supply a complete concentration. Total requires both conditions. Empty groups have null statistics, not measured zeros. Duplicate UTC seconds are rejected; absent seconds are neither interpolated nor shifted.
 
 ### 4. QC Scripts ([`qc_scripts`](qc_scripts/))
 
@@ -81,4 +92,4 @@ The scripts in the root `qc_scripts/` directory support manual review of Nevzoro
 
 Without `file=`, `nev_corr()` looks up a Google Sheets CSV export for the requested IOP. This requires network access and access to that export; working-table access and permission to redistribute the table must be confirmed with its owner. A historical source-code reference alone does not establish either permission.
 
-An approved local correction CSV can instead be supplied as `nev_corr(ka, iop, var="lwc", file="/path/to/approved_corrections.csv")`. This bypasses the sheet lookup. Use the correction table for that IOP in the schema expected by the parser. Existing QC, plotting, and plume-statistics callers use the default lookup, so using a local CSV requires passing `file=` at the relevant call site.
+An approved local correction CSV can instead be supplied as `nev_corr(ka, iop, var="lwc", file="/path/to/approved_corrections.csv")`. This bypasses the sheet lookup. Use the correction table for that IOP in the schema expected by the parser. The statistics entry point requires an explicit local correction CSV. Other legacy callers may still use the default lookup; pass `file=` at those call sites to use local corrections.
