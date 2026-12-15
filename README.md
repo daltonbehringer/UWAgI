@@ -1,10 +1,10 @@
 # UWAgI
 
-**Project status.** UWAgI contains historical research tools for the 2017 SNOWIE campaign. The scripts read and plot University of Wyoming King Air and seeding aircraft observations, process particle size spectra, and support manual quality control of Nevzorov water content.
+**Project status:** UWAgI contains historical research tools for the 2017 SNOWIE campaign. The scripts read and plot University of Wyoming King Air and seeding aircraft observations, process particle size spectra, and support manual quality control of Nevzorov water content.
 
-**Published data.** Jeffrey R. French and Dalton Behringer (2021). [UW King Air Manually Corrected Nevzorov Liquid/Total/Ice Water Content](https://doi.org/10.26023/2QRK-XSBA-RS0P), version 1.0, NSF NCAR Earth Observing Laboratory. See the [dataset guide](corrected_nevzorov/SNOWIE_CORRECTED_NEVZOROV_README.pdf) for variables, missing values, and quality flags.
+**Published data:** Jeffrey R. French and Dalton Behringer (2021). [UW King Air Manually Corrected Nevzorov Liquid/Total/Ice Water Content](https://doi.org/10.26023/2QRK-XSBA-RS0P), version 1.0, NSF NCAR Earth Observing Laboratory. See the [dataset guide](corrected_nevzorov/SNOWIE_CORRECTED_NEVZOROV_README.pdf) for variables, missing values, and quality flags.
 
-**Analysis limits.** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Plume selection and the resulting statistics remain unverified. Known filename and function-call errors prevent reliable replay. For IOP 8, leg 5 (22:07:55-22:18:10 UTC), the recorded start of plume A is 23:13:18 UTC, after its end at 22:13:30 UTC. This condition, repeated in the combined selector, cannot match any plume A samples. Treat that interval and comparisons that depend on it as unsupported pending review of the original annotations.
+**Analysis limits:** The legacy plume routines use manually identified time windows for intensive observation periods (IOPs) 5 and 8. They do not process radar volumes or automatically detect plumes. Plume selection and the resulting statistics remain unverified.
 
 ## Data access
 
